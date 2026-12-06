@@ -519,6 +519,10 @@ export async function handleWorkspaceRoutes(ctx) {
       sendJson(res, 404, { error: "board item not found" });
       return true;
     }
+    if (item.workspaceId && !store.isMember(item.workspaceId, user.id)) {
+      sendJson(res, 403, { error: "forbidden" });
+      return true;
+    }
     if (method === "PATCH") {
       const body = await readBodyJson(req);
       if (typeof body.title === "string") item.title = body.title;

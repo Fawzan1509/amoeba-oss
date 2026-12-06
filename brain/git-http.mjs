@@ -40,17 +40,21 @@ async function ensureBareRepo(store, ws) {
     return bareDir;
   }
 
-  const branch = ws.defaultBranch || "main";
+  const rawBranch = String(ws.defaultBranch || "main").trim();
+  const branch = /^[A-Za-z0-9._/-]+$/.test(rawBranch) && !rawBranch.startsWith("-") && !rawBranch.includes("..")
+    ? rawBranch
+    : "main";
   const remoteUrl = (ws.repoRemoteUrl || "").trim();
+  const isSafeRemote = Boolean(remoteUrl) && !remoteUrl.startsWith("-");
 
   // If repoRemoteUrl is a local git repo or reachable remote, try bare-cloning it first
-  const isLocalRemote = remoteUrl && !/^https?:\/\//i.test(remoteUrl) && !/^git@/i.test(remoteUrl);
-  if (remoteUrl && (isLocalRemote || process.env.AMOEBA_OSS_OFFLINE_AUTH !== "1")) {
+  const isLocalRemote = isSafeRemote && !/^https?:\/\//i.test(remoteUrl) && !/^git@/i.test(remoteUrl);
+  if (isSafeRemote && (isLocalRemote || process.env.AMOEBA_OSS_OFFLINE_AUTH !== "1")) {
     try {
       const owner = Object.values(store.state.users).find((u) => u.githubToken);
       const cloneArgs = owner?.githubToken && /^https:\/\/github\.com\//i.test(remoteUrl)
-        ? ["-c", `http.extraHeader=AUTHORIZATION: basic ${Buffer.from(`x-access-token:${owner.githubToken}`).toString("base64")}`, "clone", "--bare", remoteUrl, bareDir]
-        : ["clone", "--bare", remoteUrl, bareDir];
+        ? ["-c", `http.extraHeader=AUTHORIZATION: basic ${Buffer.from(`x-access-token:${owner.githubToken}`).toString("base64")}`, "clone", "--bare", "--", remoteUrl, bareDir]
+        : ["clone", "--bare", "--", remoteUrl, bareDir];
       await runGitPromise(cloneArgs);
       if (fs.existsSync(path.join(bareDir, "HEAD"))) {
         return bareDir;
@@ -63,7 +67,7 @@ async function ensureBareRepo(store, ws) {
     }
   }
 
-  await runGitPromise(["init", "--bare", "-b", branch, bareDir]);
+  await runGitPromise(["init", "--bare", "-b", branch, "--", bareDir]);
 
   // Seed an initial commit directly via git plumbing (no temp dir or sh.exe required)
   const blobSha = (await runGitPromise(["--git-dir", bareDir, "hash-object", "-w", "--stdin"], undefined, {

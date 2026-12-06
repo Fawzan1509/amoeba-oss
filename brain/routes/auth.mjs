@@ -256,7 +256,28 @@ export async function handleAuthRoutes(ctx) {
     const attempt = url.searchParams.get("attempt");
     const completion = url.searchParams.get("completion");
     if (returnTo && attempt && completion) {
-      const target = new URL(returnTo);
+      let target;
+      try {
+        target = new URL(returnTo);
+      } catch {
+        sendJson(res, 400, { error: "invalid_return_to" });
+        return true;
+      }
+      let brainHost = "";
+      try {
+        brainHost = new URL(brainBaseUrl).hostname;
+      } catch {
+        brainHost = "";
+      }
+      const allowedProtocol = target.protocol === "http:" || target.protocol === "https:";
+      const allowedHost =
+        target.hostname === "localhost" ||
+        target.hostname === "127.0.0.1" ||
+        (brainHost && target.hostname === brainHost);
+      if (!allowedProtocol || !allowedHost) {
+        sendJson(res, 400, { error: "untrusted_return_to" });
+        return true;
+      }
       target.searchParams.set("attempt", attempt);
       target.searchParams.set("completion", completion);
       res.writeHead(302, { Location: target.toString(), "cache-control": "no-store" });
@@ -430,8 +451,10 @@ export async function handleAuthRoutes(ctx) {
   if (method === "POST" && pathname === "/v1/auth/email/verify") {
     const body = await readBodyJson(req);
     const ch = store.state.emailChallenges[body.challengeId];
-    if (!ch || !/^\d{6}$/.test(String(body.code || ""))) {
-      sendJson(res, 400, { error: "invalid_code" });
+    const submittedCode = String(body.code || "").trim();
+    const expired = ch?.expiresAt ? Date.parse(ch.expiresAt) < Date.now() : false;
+    if (!ch || expired || !/^\d{6}$/.test(submittedCode) || (ch.code && submittedCode !== ch.code)) {
+      sendJson(res, 400, { error: expired ? "expired_code" : "invalid_code" });
       return true;
     }
     let user = ch.userId ? store.state.users[ch.userId] : store.ensureDefaultLocalUser();

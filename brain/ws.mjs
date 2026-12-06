@@ -1,7 +1,7 @@
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { verifyJwt } from "./utils.mjs";
+import { sha256Hex, verifyJwt } from "./utils.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -77,7 +77,8 @@ export function attachWsHub(server, store) {
 
     const auth = req.headers.authorization || "";
     const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : (parsedUrl.searchParams.get("token") || "");
-    const payload = verifyJwt(token, store.state.jwtSecret);
+    const tokenHash = token ? sha256Hex(token) : "";
+    const payload = token && !store.state.revokedTokens[tokenHash] ? verifyJwt(token, store.state.jwtSecret) : null;
     if (!payload || !store.state.users[payload.sub]) {
       socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
       socket.destroy();

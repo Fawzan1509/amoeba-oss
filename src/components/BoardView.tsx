@@ -184,7 +184,14 @@ export function BoardView({
                   <select
                     aria-label={`Change status for ${item.title}`}
                     value={item.status}
-                    onChange={(e) => onUpdateStatus(item.id, e.target.value)}
+                    onChange={async (e) => {
+                      setError(null);
+                      try {
+                        await onUpdateStatus(item.id, e.target.value);
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : "Could not update item status.");
+                      }
+                    }}
                     className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-slate-900"
                   >
                     <option value="open">Open</option>
@@ -194,7 +201,14 @@ export function BoardView({
                   <button
                     type="button"
                     aria-label={`Delete board item ${item.title}`}
-                    onClick={() => onDeleteItem(item.id)}
+                    onClick={async () => {
+                      setError(null);
+                      try {
+                        await onDeleteItem(item.id);
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : "Could not delete board item.");
+                      }
+                    }}
                     className="p-2 rounded-lg text-slate-400 hover:text-red-700 hover:bg-red-50 transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />

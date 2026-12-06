@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Menu, RefreshCw } from "lucide-react";
+import { Menu, RefreshCw, X } from "lucide-react";
 import { brainApi, getStoredToken, setStoredToken } from "./lib/api";
 import type {
   ActivityEvent,
@@ -18,6 +18,8 @@ import { SessionRoomView } from "./components/SessionRoomView";
 import { BoardView } from "./components/BoardView";
 import { ActivityView, MemoriesView } from "./components/ActivityMemoryView";
 import { SettingsView } from "./components/SettingsView";
+import { InstallAppButton } from "./components/InstallAppButton";
+import { OfflineBanner } from "./components/OfflineBanner";
 
 const SECTION_TITLES: Record<AppNavSection, string> = {
   overview: "Mission Control",
@@ -45,11 +47,13 @@ export function App() {
   const [wsConnected, setWsConnected] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [appError, setAppError] = useState<string | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
 
   const loadWorkspaceData = useCallback(async (workspaceId: string) => {
     setSyncing(true);
+    setAppError(null);
     try {
       const [sesRes, brdRes, actRes, memRes] = await Promise.all([
         brainApi.listWorkspaceSessions(workspaceId),
@@ -66,6 +70,8 @@ export function App() {
         if (prev && nextSessions.some((s) => s.session.id === prev)) return prev;
         return nextSessions[0]?.session.id || null;
       });
+    } catch (err) {
+      setAppError(err instanceof Error ? err.message : "Could not sync workspace data.");
     } finally {
       setSyncing(false);
     }
@@ -318,7 +324,8 @@ export function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <InstallAppButton variant="header" />
             {activeWorkspaceId && (
               <button
                 type="button"
@@ -333,7 +340,25 @@ export function App() {
           </div>
         </header>
 
+        <OfflineBanner />
+
         <main className="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto">
+          {appError && (
+            <div
+              role="alert"
+              className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 flex items-center justify-between gap-4"
+            >
+              <span>{appError}</span>
+              <button
+                type="button"
+                aria-label="Dismiss error"
+                onClick={() => setAppError(null)}
+                className="p-1 rounded hover:bg-red-100 text-red-700"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
           {activeSection === "overview" && (
             <MissionControlView
               workspace={activeWorkspace}

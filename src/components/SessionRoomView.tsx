@@ -111,98 +111,163 @@ export function SessionRoomView({
 
   const handleAddStep = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!stepText.trim() || !detail) return;
+    if (!detail) return;
+    if (!stepText.trim()) {
+      setError("Enter a description for the plan step.");
+      return;
+    }
+    setError(null);
     const files = stepFiles
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean);
     const nextSteps = [
-      ...detail.steps.map((s) => ({ description: s.description, files: s.files })),
+      ...detail.steps.map((s) => ({
+        id: s.id,
+        description: s.description,
+        files: s.files,
+        status: s.status,
+      })),
       { description: stepText.trim(), files },
     ];
-    const res = await brainApi.setSessionPlan(effectiveSessionId, nextSteps);
-    setDetail({ ...detail, steps: res.steps });
-    setStepText("");
-    setStepFiles("");
+    try {
+      const res = await brainApi.setSessionPlan(effectiveSessionId, nextSteps);
+      setDetail({ ...detail, steps: res.steps });
+      setStepText("");
+      setStepFiles("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not add plan step.");
+    }
   };
 
   const handleToggleStep = async (step: PlanStep) => {
     if (!detail) return;
+    setError(null);
     const nextStatus: PlanStep["status"] =
       step.status === "done"
         ? "unstarted"
         : step.status === "in_progress"
           ? "done"
           : "in_progress";
-    const res = await brainApi.updatePlanStep(effectiveSessionId, step.id, nextStatus);
-    setDetail({
-      ...detail,
-      steps: detail.steps.map((s) => (s.id === step.id ? res.step : s)),
-    });
+    try {
+      const res = await brainApi.updatePlanStep(effectiveSessionId, step.id, nextStatus);
+      setDetail({
+        ...detail,
+        steps: detail.steps.map((s) => (s.id === step.id ? res.step : s)),
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update step status.");
+    }
   };
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!messageText.trim()) return;
-    await brainApi.appendTranscript({
-      sessionId: effectiveSessionId,
-      participantId: primaryParticipantId,
-      role: "user",
-      content: messageText.trim(),
-    });
-    setMessageText("");
-    const tr = await brainApi.getTranscript(effectiveSessionId);
-    setTranscript(tr.chunks || []);
+    setError(null);
+    try {
+      await brainApi.appendTranscript({
+        sessionId: effectiveSessionId,
+        participantId: primaryParticipantId,
+        role: "user",
+        content: messageText.trim(),
+      });
+      setMessageText("");
+      const tr = await brainApi.getTranscript(effectiveSessionId);
+      setTranscript(tr.chunks || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send transcript message.");
+    }
   };
 
   const handleAddLock = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!lockPath.trim()) return;
-    const res = await brainApi.addLocks(effectiveSessionId, primaryParticipantId, [
-      lockPath.trim(),
-    ]);
-    setLocks(res.locks || []);
-    setLockPath("");
+    if (!lockPath.trim()) {
+      setError("Enter a file path to claim a lock.");
+      return;
+    }
+    setError(null);
+    try {
+      const res = await brainApi.addLocks(effectiveSessionId, primaryParticipantId, [
+        lockPath.trim(),
+      ]);
+      setLocks(res.locks || []);
+      setLockPath("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not claim file lock.");
+    }
   };
 
   const handleReleaseLock = async (file: string, participantId: string) => {
-    await brainApi.removeLocks(effectiveSessionId, participantId, [file]);
-    const res = await brainApi.getLocks(effectiveSessionId);
-    setLocks(res.locks || []);
+    setError(null);
+    try {
+      await brainApi.removeLocks(effectiveSessionId, participantId, [file]);
+      const res = await brainApi.getLocks(effectiveSessionId);
+      setLocks(res.locks || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not release file lock.");
+    }
   };
 
   const handleSaveSwarm = async (e: React.FormEvent) => {
     e.preventDefault();
-    const updated = await brainApi.configureSwarm(effectiveSessionId, {
-      enabled: true,
-      cap: swarmCap,
-      goalText: goalText.trim() || "Coordinate workspace deliverables",
-    });
-    setSwarm(updated);
+    setError(null);
+    try {
+      const updated = await brainApi.configureSwarm(effectiveSessionId, {
+        enabled: true,
+        cap: swarmCap,
+        goalText: goalText.trim() || "Coordinate workspace deliverables",
+      });
+      setSwarm(updated);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save swarm configuration.");
+    }
   };
 
   const handleAddSwarmTask = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!taskTitle.trim()) return;
-    await brainApi.addSwarmTask(effectiveSessionId, taskTitle.trim());
-    setTaskTitle("");
-    const sw = await brainApi.getSwarm(effectiveSessionId);
-    setSwarm(sw);
+    if (!taskTitle.trim()) {
+      setError("Enter a title for the swarm task.");
+      return;
+    }
+    setError(null);
+    try {
+      await brainApi.addSwarmTask(effectiveSessionId, taskTitle.trim());
+      setTaskTitle("");
+      const sw = await brainApi.getSwarm(effectiveSessionId);
+      setSwarm(sw);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not queue swarm task.");
+    }
   };
 
   const handleAdmitAgent = async () => {
-    const res = await brainApi.admitSwarmAgent(effectiveSessionId, primaryParticipantId);
-    setSwarm(res.snapshot);
+    setError(null);
+    try {
+      const res = await brainApi.admitSwarmAgent(effectiveSessionId, primaryParticipantId);
+      setSwarm(res.snapshot);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not admit swarm agent.");
+    }
   };
 
   const handleStopSwarm = async () => {
-    const sw = await brainApi.stopSwarm(effectiveSessionId);
-    setSwarm(sw);
+    setError(null);
+    try {
+      const sw = await brainApi.stopSwarm(effectiveSessionId);
+      setSwarm(sw);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not stop swarm.");
+    }
   };
 
   const handleEndSession = async () => {
-    await brainApi.endSession(effectiveSessionId, "completed");
-    await onSessionEnded();
+    setError(null);
+    try {
+      await brainApi.endSession(effectiveSessionId, "completed");
+      await onSessionEnded();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not complete session.");
+    }
   };
 
   return (

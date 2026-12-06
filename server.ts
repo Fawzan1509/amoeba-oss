@@ -32,6 +32,15 @@ function escapeJsonForScript(value: unknown): string {
     .replace(/\u2029/g, "\\u2029");
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function ensureStarterWorkspace(store: BrainStore, userId: string): void {
   const existing = Object.values(store.state.workspaces).filter((w: any) =>
     store.isMember(w.id, userId)
@@ -323,6 +332,8 @@ export async function createAppServer({
 
     const renderPopupResult = (payload: Record<string, unknown>, heading: string, detail: string) => {
       const serialized = escapeJsonForScript(payload);
+      const safeHeading = escapeHtml(heading);
+      const safeDetail = escapeHtml(detail);
       res.status(200).setHeader("content-type", "text/html; charset=utf-8");
       res.send(`<!doctype html>
 <html lang="en">
@@ -340,8 +351,8 @@ export async function createAppServer({
   </head>
   <body>
     <div class="card">
-      <h1>${heading}</h1>
-      <p>${detail}</p>
+      <h1>${safeHeading}</h1>
+      <p>${safeDetail}</p>
       <button type="button" onclick="window.close()">Close window</button>
     </div>
     <script>

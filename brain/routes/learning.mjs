@@ -383,6 +383,10 @@ export async function handleLearningRoutes(ctx) {
       sendJson(res, 404, { error: "memory not found" });
       return true;
     }
+    if (mem.workspaceId && !store.isMember(mem.workspaceId, user.id)) {
+      sendJson(res, 403, { error: "forbidden" });
+      return true;
+    }
     if (method === "PATCH" && sub === "") {
       const body = await readBodyJson(req);
       if (body.body !== undefined) mem.body = body.body;

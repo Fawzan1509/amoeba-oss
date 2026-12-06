@@ -1,0 +1,68 @@
+{
+  "name": "amoeba-oss-desktop",
+  "version": "0.1.53-oss",
+  "private": true,
+  "type": "module",
+  "description": "Native Windows Electron desktop shell for Amoeba OSS with embedded Local Brain server.",
+  "main": "main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win nsis portable --x64"
+  },
+  "dependencies": {
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "electron": "^35.2.1",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "org.amoeba.oss",
+    "productName": "Amoeba OSS",
+    "copyright": "Copyright (c) Amoeba OSS Contributors",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.mjs",
+      "preload.mjs",
+      "package.json",
+      "node_modules/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "../dist",
+        "to": "web"
+      },
+      {
+        "from": "../brain",
+        "to": "brain"
+      },
+      {
+        "from": "../public/pwa-512x512.png",
+        "to": "icon.png"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "../public/pwa-512x512.png",
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Amoeba OSS"
+    }
+  }
+}

@@ -98,6 +98,10 @@ export async function handleSessionRoutes(ctx) {
       sendJson(res, 404, { error: "workspace not found" });
       return true;
     }
+    if (!store.isMember(workspaceId, user.id)) {
+      sendJson(res, 403, { error: "forbidden" });
+      return true;
+    }
     const existing = body.idempotencyKey
       ? Object.values(store.state.sessions).find((s) => s.workspaceId === workspaceId && s.idempotencyKey === body.idempotencyKey)
       : null;
@@ -498,6 +502,10 @@ export async function handleSessionRoutes(ctx) {
       sendJson(res, 404, { error: "session not found" });
       return true;
     }
+    if (session.workspaceId && !store.isMember(session.workspaceId, user.id)) {
+      sendJson(res, 403, { error: "forbidden" });
+      return true;
+    }
 
     if (method === "GET" && sub === "") {
       const parts = Object.values(store.state.participants).filter((p) => p.sessionId === sessionId);
@@ -673,20 +681,21 @@ export async function handleSessionRoutes(ctx) {
     if (method === "POST" && sub === "plan") {
       const body = await readBodyJson(req);
       const planId = newId("pln");
+      const validStatuses = new Set(["unstarted", "in_progress", "done", "blocked"]);
       const steps = (body.steps || []).map((st, idx) => ({
-        id: newId("stp"),
+        id: st.id || newId("stp"),
         planId,
         sessionId,
         index: idx,
         description: st.description,
         files: st.files || [],
-        status: "unstarted",
-        blockedReason: null,
-        ownerParticipantId: null,
-        assigneeUserId: null,
-        assigneeName: null,
-        assignedBy: null,
-        assignedAt: null,
+        status: validStatuses.has(st.status) ? st.status : "unstarted",
+        blockedReason: st.blockedReason ?? null,
+        ownerParticipantId: st.ownerParticipantId ?? null,
+        assigneeUserId: st.assigneeUserId ?? null,
+        assigneeName: st.assigneeName ?? null,
+        assignedBy: st.assignedBy ?? null,
+        assignedAt: st.assignedAt ?? null,
         taskId: st.taskId ?? null,
       }));
       store.state.planSteps[sessionId] = steps;

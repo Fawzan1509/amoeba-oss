@@ -259,7 +259,7 @@ export const brainApi = {
 
   setSessionPlan(
     sessionId: string,
-    steps: Array<{ description: string; files?: string[] }>
+    steps: Array<{ id?: string; description: string; files?: string[]; status?: PlanStep["status"] }>
   ): Promise<{ steps: PlanStep[] }> {
     return request(`/v1/sessions/${encodeURIComponent(sessionId)}/plan`, {
       method: "POST",

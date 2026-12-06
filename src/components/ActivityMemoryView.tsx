@@ -188,8 +188,15 @@ export function MemoriesView({
                 </div>
                 <button
                   type="button"
-                  aria-label={`Retire memory ${mem.title}`}
-                  onClick={() => onRetireMemory(mem.id)}
+                  aria-label={`Retire memory ${mem.title || mem.body.slice(0, 40)}`}
+                  onClick={async () => {
+                    setError(null);
+                    try {
+                      await onRetireMemory(mem.id);
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : "Could not retire memory.");
+                    }
+                  }}
                   className="p-2 rounded-lg text-slate-400 hover:text-red-700 hover:bg-red-50 shrink-0"
                 >
                   <Trash2 className="w-4 h-4" />

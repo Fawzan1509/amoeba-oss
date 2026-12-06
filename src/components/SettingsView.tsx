@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Check, Copy, ExternalLink, KeyRound, Loader2 } from "lucide-react";
+import { Check, Copy, ExternalLink, KeyRound, Loader2, Monitor } from "lucide-react";
 import { ApiError, brainApi, getStoredToken } from "../lib/api";
 import type {
   AuthIdentities,
@@ -11,6 +11,7 @@ import type {
 } from "../types/brain";
 import { isAllowedOAuthOrigin } from "../utils/authHelpers";
 import { GithubMark } from "./GithubMark";
+import { InstallAppButton } from "./InstallAppButton";
 
 interface SettingsViewProps {
   me: MeProfile;
@@ -29,6 +30,7 @@ export function SettingsView({ me, onRefreshAccount }: SettingsViewProps) {
   const [busy, setBusy] = useState(false);
   const [copiedCallback, setCopiedCallback] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedWinCmd, setCopiedWinCmd] = useState<string | null>(null);
   const pollTimerRef = useRef<number | null>(null);
 
   const loadSettingsData = async () => {
@@ -141,10 +143,28 @@ export function SettingsView({ me, onRefreshAccount }: SettingsViewProps) {
 
   const handleDisconnectGit = async () => {
     setError(null);
-    await brainApi.disconnectGit();
-    await onRefreshAccount();
-    await loadSettingsData();
-    setStatusMessage("Git connection disconnected.");
+    setStatusMessage(null);
+    setBusy(true);
+    try {
+      await brainApi.disconnectGit();
+      await onRefreshAccount();
+      await loadSettingsData();
+      setStatusMessage("Git connection disconnected.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not disconnect Git.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const copyCommand = async (key: string, cmd: string) => {
+    try {
+      await navigator.clipboard.writeText(cmd);
+      setCopiedWinCmd(key);
+      window.setTimeout(() => setCopiedWinCmd((prev) => (prev === key ? null : prev)), 1800);
+    } catch {
+      // ignore clipboard errors
+    }
   };
 
   const copyValue = async (text: string, setter: (v: boolean) => void) => {
@@ -281,6 +301,82 @@ export function SettingsView({ me, onRefreshAccount }: SettingsViewProps) {
               {copiedCallback ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copiedCallback ? "Copied" : "Copy"}</span>
             </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Windows Desktop App */}
+      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-slate-200 pb-5">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Monitor className="w-4 h-4 text-slate-700" />
+              <h2 className="font-display text-base font-semibold text-slate-900">
+                Windows Desktop App
+              </h2>
+            </div>
+            <p className="text-sm text-slate-600">
+              Install Amoeba OSS directly on Windows as a standalone desktop app, or package a
+              native Electron installer (<code className="font-mono text-xs">.exe</code>) with the
+              embedded Local Brain server.
+            </p>
+          </div>
+          <div className="shrink-0">
+            <InstallAppButton variant="card" />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-2">
+            <p className="text-xs font-semibold text-slate-900">
+              Launch locally on Windows (PowerShell)
+            </p>
+            <p className="text-xs text-slate-600">
+              Starts the native desktop window if built, or opens the embedded Local Brain in
+              standalone Edge/Chrome app mode.
+            </p>
+            <div className="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-md px-3 py-2">
+              <code className="font-mono text-xs text-slate-800 truncate">.\launch.ps1</code>
+              <button
+                type="button"
+                onClick={() => copyCommand("launch", ".\\launch.ps1")}
+                className="inline-flex items-center gap-1 text-xs font-medium text-slate-700 hover:text-slate-900 shrink-0"
+              >
+                {copiedWinCmd === "launch" ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
+                <span>{copiedWinCmd === "launch" ? "Copied" : "Copy"}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-2">
+            <p className="text-xs font-semibold text-slate-900">
+              Build Windows NSIS Installer &amp; Portable .exe
+            </p>
+            <p className="text-xs text-slate-600">
+              Compiles the web bundle and packages <code className="font-mono">desktop/</code> into
+              distributable Windows binaries.
+            </p>
+            <div className="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-md px-3 py-2">
+              <code className="font-mono text-xs text-slate-800 truncate">
+                .\scripts\build-windows.ps1
+              </code>
+              <button
+                type="button"
+                onClick={() => copyCommand("build", ".\\scripts\\build-windows.ps1")}
+                className="inline-flex items-center gap-1 text-xs font-medium text-slate-700 hover:text-slate-900 shrink-0"
+              >
+                {copiedWinCmd === "build" ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
+                <span>{copiedWinCmd === "build" ? "Copied" : "Copy"}</span>
+              </button>
+            </div>
           </div>
         </div>
       </section>
