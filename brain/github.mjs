@@ -6,6 +6,53 @@ export function getGithubClientId() {
   return (process.env.AMOEBA_GITHUB_CLIENT_ID || DEFAULT_GITHUB_CLIENT_ID).trim();
 }
 
+export function getGithubWebOAuthConfig() {
+  const clientId = (process.env.GITHUB_CLIENT_ID || "").trim();
+  const clientSecret = (process.env.GITHUB_CLIENT_SECRET || "").trim();
+  return {
+    clientId,
+    clientSecret,
+    configured: Boolean(clientId && clientSecret),
+  };
+}
+
+export function buildGithubAuthorizeUrl({ clientId, redirectUri, state, scope = "read:user user:email repo" }) {
+  const params = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    scope,
+    state,
+  });
+  return `https://github.com/login/oauth/authorize?${params.toString()}`;
+}
+
+export async function exchangeGithubWebCode({ clientId, clientSecret, code, redirectUri }) {
+  const res = await fetch("https://github.com/login/oauth/access_token", {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      "content-type": "application/json",
+      "user-agent": "Amoeba-OSS/0.1.53",
+    },
+    body: JSON.stringify({
+      client_id: clientId,
+      client_secret: clientSecret,
+      code,
+      redirect_uri: redirectUri,
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.access_token) {
+    throw new Error(data.error_description || data.error || `GitHub token exchange failed (${res.status})`);
+  }
+  return {
+    accessToken: data.access_token,
+    scope: data.scope || "",
+    tokenType: data.token_type || "bearer",
+  };
+}
+
 export function isOfflineAuthForced() {
   return process.env.AMOEBA_OSS_OFFLINE_AUTH === "1";
 }

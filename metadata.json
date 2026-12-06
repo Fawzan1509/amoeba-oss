@@ -1,0 +1,5 @@
+{
+  "name": "Amoeba OSS",
+  "description": "Local-first Mission Control, multi-agent session orchestrator, and GitHub-connected Brain server.",
+  "requestFramePermissions": []
+}

@@ -142,22 +142,24 @@ export class BrainStore {
     const existing = Object.values(this.state.users)[0];
     if (existing) return existing;
     const id = "usr_local_owner";
+    const osUsername = os.userInfo().username;
+    const friendlyName = !osUsername || osUsername === "root" ? "Local Developer" : osUsername;
     const user = {
       id,
       orgId: "org_local_owner",
       email: "local@amoeba-oss.local",
       emailVerified: true,
       passwordHash: hashPassword("amoeba-oss-local-password-15chars"),
-      displayName: os.userInfo().username || "Local Developer",
-      name: os.userInfo().username || "Local Developer",
-      githubLogin: os.userInfo().username || "local-dev",
+      displayName: friendlyName,
+      name: friendlyName,
+      githubLogin: null,
       avatarUrl: null,
       googleLinked: false,
-      githubLinked: true,
+      githubLinked: false,
       gitConnected: true,
       steeringConsent: { version: 1, consentedAt: nowIso() },
       errorReportingEnabled: false,
-      onboardingCompleted: ["email", "github", "credits", "notifications"],
+      onboardingCompleted: ["email", "credits", "notifications"],
       createdAt: nowIso(),
     };
     this.state.users[id] = user;
