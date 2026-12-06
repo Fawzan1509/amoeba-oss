@@ -1,0 +1,13 @@
+{
+  "name": "amoeba-oss",
+  "version": "0.1.53-oss",
+  "private": true,
+  "description": "Open-source variant of Amoeba with an embedded local Brain coordination server and identical UI.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "powershell -NoProfile -ExecutionPolicy Bypass -File ./launch.ps1",
+    "brain": "node ./brain/cli.mjs",
+    "test": "node ./scripts/run-tests.mjs"
+  }
+}

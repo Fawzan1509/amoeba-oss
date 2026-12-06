@@ -1,0 +1,8 @@
+{
+  "name": "@amoeba-oss/local-brain",
+  "version": "0.1.53-oss",
+  "private": true,
+  "type": "module",
+  "description": "Open-source local Brain API & WebSocket coordination server for Amoeba OSS",
+  "main": "./server.mjs"
+}

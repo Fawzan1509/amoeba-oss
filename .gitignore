@@ -1,0 +1,8 @@
+# Extracted proprietary installer & assembled binary runtime (exceeds GitHub 100 MB limit)
+_extracted/
+app/
+
+# Local runtime state & logs
+.amoeba-oss/
+*.log
+node_modules/
