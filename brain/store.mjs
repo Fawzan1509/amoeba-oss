@@ -139,9 +139,9 @@ export class BrainStore {
   }
 
   ensureDefaultLocalUser() {
-    const existing = Object.values(this.state.users)[0];
-    if (existing) return existing;
     const id = "usr_local_owner";
+    const existing = this.state.users[id];
+    if (existing) return existing;
     const osUsername = os.userInfo().username;
     const friendlyName = !osUsername || osUsername === "root" ? "Local Developer" : osUsername;
     const user = {

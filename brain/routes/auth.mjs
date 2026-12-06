@@ -380,14 +380,14 @@ export async function handleAuthRoutes(ctx) {
       emailVerified: false,
       displayName: email.split("@")[0],
       name: email.split("@")[0],
-      githubLogin: email.split("@")[0],
+      githubLogin: null,
       avatarUrl: null,
       googleLinked: false,
-      githubLinked: true,
-      gitConnected: true,
+      githubLinked: false,
+      gitConnected: false,
       steeringConsent: { version: 1, consentedAt: nowIso() },
       errorReportingEnabled: false,
-      onboardingCompleted: ["github", "credits", "notifications"],
+      onboardingCompleted: ["credits", "notifications"],
       createdAt: nowIso(),
     };
     user.passwordHash = hashPassword(password);
@@ -395,21 +395,21 @@ export async function handleAuthRoutes(ctx) {
     store.ensureUserManaged(userId);
     const challengeId = newId("chal");
     const expiresAt = nowIso(15 * 60 * 1000);
+    const code = String(crypto.randomInt(100000, 1000000));
     store.state.emailChallenges[challengeId] = {
       challengeId,
       email,
       purpose: "signup",
-      code: "000000",
+      code,
       userId,
       expiresAt,
     };
     store.save();
-    // In open-source local mode, verification code is 000000 (or any 6-digit code accepted below for frictionless local onboarding)
     sendJson(res, 200, {
       challengeId,
       expiresAt,
       resendAfterSeconds: 5,
-      localDevCode: "000000",
+      localDevCode: code,
     });
     return true;
   }
